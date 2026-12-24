@@ -6,6 +6,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../art/vessel.dart';
+import '../core/bars.dart';
 import '../core/buttons.dart';
 import '../core/motion.dart';
 import '../core/tones.dart';
@@ -284,87 +285,91 @@ class _KitchenScreenState extends ConsumerState<KitchenScreen>
     final Plan plan = cook?.plan ?? ref.watch(planProvider);
 
     return AnnotatedRegion<SystemUiOverlayStyle>(
-      value: cook != null && !cook.finished
-          ? SystemUiOverlayStyle.light
-          : SystemUiOverlayStyle.dark,
-      child: Scaffold(
-        body: LayoutBuilder(
-          builder: (context, box) {
-            final w = box.maxWidth, h = box.maxHeight;
-            final pad = MediaQuery.paddingOf(context);
-            final sitting = cook?.finished ?? false;
-            final panelH = _shelf
-                ? 278 + pad.bottom
-                : sitting
-                ? 232 + pad.bottom
-                : 178 + math.max(m.dishes.length, 1) * 32.0 + pad.bottom;
-            final table = Rect.fromLTRB(0, pad.top + 84, w, h - panelH - 4);
-            final hob = Rect.fromLTRB(
-              0,
-              pad.top + 196,
-              w,
-              h - pad.bottom - 112,
-            );
-            _arrange(m.dishes, table);
-            final pots = m.dishes.where((d) => d.usesFire).toList();
+      value: cook != null && !cook.finished ? lightBars : darkBars,
+      child: PopScope(
+        canPop: !_shelf,
+        onPopInvokedWithResult: (didPop, _) {
+          if (!didPop) setState(() => _shelf = false);
+        },
+        child: Scaffold(
+          body: LayoutBuilder(
+            builder: (context, box) {
+              final w = box.maxWidth, h = box.maxHeight;
+              final pad = MediaQuery.paddingOf(context);
+              final sitting = cook?.finished ?? false;
+              final panelH = _shelf
+                  ? 278 + pad.bottom
+                  : sitting
+                  ? 232 + pad.bottom
+                  : 178 + math.max(m.dishes.length, 1) * 32.0 + pad.bottom;
+              final table = Rect.fromLTRB(0, pad.top + 84, w, h - panelH - 4);
+              final hob = Rect.fromLTRB(
+                0,
+                pad.top + 196,
+                w,
+                h - pad.bottom - 112,
+              );
+              _arrange(m.dishes, table);
+              final pots = m.dishes.where((d) => d.usesFire).toList();
 
-            return GestureDetector(
-              behavior: HitTestBehavior.opaque,
-              onVerticalDragUpdate: cook == null
-                  ? null
-                  : (d) => _cam.value = (_cam.value - d.delta.dy / h).clamp(
-                      -0.04,
-                      1.04,
-                    ),
-              onVerticalDragEnd: cook == null
-                  ? null
-                  : (d) {
-                      final v = -d.velocity.pixelsPerSecond.dy / h;
-                      final to = v.abs() > 0.6
-                          ? (v > 0 ? 1.0 : 0.0)
-                          : _cam.value.roundToDouble();
-                      _cam.springTo(to, spring: Springs.glide, velocity: v);
-                    },
-              child: AnimatedBuilder(
-                animation: _cam,
-                builder: (_, _) {
-                  final cam = _cam.value;
-                  return Stack(
-                    // Off-screen vessels collapse to nothing; the room must not.
-                    fit: StackFit.expand,
-                    clipBehavior: Clip.hardEdge,
-                    children: [
-                      if (cam < 0.999)
-                        Positioned(
-                          left: 0,
-                          right: 0,
-                          top: -cam * h,
-                          height: h,
-                          child: _tableHalf(m, cook, plan, panelH, pad),
-                        ),
-                      if (cam > 0.001 && cook != null)
-                        Positioned(
-                          left: 0,
-                          right: 0,
-                          top: (1 - cam) * h,
-                          height: h,
-                          child: _stoveHalf(m, cook, pots, hob, pad),
-                        ),
-                      for (final d in _order)
-                        _vessel(d, m, cook, pots, hob, h, cam),
-                      if (cam < 0.999)
-                        Positioned(
-                          left: 0,
-                          right: 0,
-                          bottom: cam * h,
-                          child: _panel(m, cook, plan, panelH, pad),
-                        ),
-                    ],
-                  );
-                },
-              ),
-            );
-          },
+              return GestureDetector(
+                behavior: HitTestBehavior.opaque,
+                onVerticalDragUpdate: cook == null
+                    ? null
+                    : (d) => _cam.value = (_cam.value - d.delta.dy / h).clamp(
+                        -0.04,
+                        1.04,
+                      ),
+                onVerticalDragEnd: cook == null
+                    ? null
+                    : (d) {
+                        final v = -d.velocity.pixelsPerSecond.dy / h;
+                        final to = v.abs() > 0.6
+                            ? (v > 0 ? 1.0 : 0.0)
+                            : _cam.value.roundToDouble();
+                        _cam.springTo(to, spring: Springs.glide, velocity: v);
+                      },
+                child: AnimatedBuilder(
+                  animation: _cam,
+                  builder: (_, _) {
+                    final cam = _cam.value;
+                    return Stack(
+                      // Off-screen vessels collapse to nothing; the room must not.
+                      fit: StackFit.expand,
+                      clipBehavior: Clip.hardEdge,
+                      children: [
+                        if (cam < 0.999)
+                          Positioned(
+                            left: 0,
+                            right: 0,
+                            top: -cam * h,
+                            height: h,
+                            child: _tableHalf(m, cook, plan, panelH, pad),
+                          ),
+                        if (cam > 0.001 && cook != null)
+                          Positioned(
+                            left: 0,
+                            right: 0,
+                            top: (1 - cam) * h,
+                            height: h,
+                            child: _stoveHalf(m, cook, pots, hob, pad),
+                          ),
+                        for (final d in _order)
+                          _vessel(d, m, cook, pots, hob, h, cam),
+                        if (cam < 0.999)
+                          Positioned(
+                            left: 0,
+                            right: 0,
+                            bottom: cam * h,
+                            child: _panel(m, cook, plan, panelH, pad),
+                          ),
+                      ],
+                    );
+                  },
+                ),
+              );
+            },
+          ),
         ),
       ),
     );

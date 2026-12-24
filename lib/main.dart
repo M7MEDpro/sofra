@@ -13,16 +13,6 @@ const _key = String.fromEnvironment('SUPABASE_PUBLISHABLE_KEY');
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
-  SystemChrome.setSystemUIOverlayStyle(
-    const SystemUiOverlayStyle(
-      statusBarColor: Color(0x00000000),
-      systemNavigationBarColor: Color(0x00000000),
-      systemNavigationBarContrastEnforced: false,
-      systemStatusBarContrastEnforced: false,
-      statusBarIconBrightness: Brightness.dark,
-      systemNavigationBarIconBrightness: Brightness.dark,
-    ),
-  );
   await SystemChrome.setPreferredOrientations([DeviceOrientation.portraitUp]);
 
   final live = _url.isNotEmpty && _key.isNotEmpty;
